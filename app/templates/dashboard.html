@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Holdings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Holdings</h1>
+  {% if accounts %}
+  <form method="get" action="/" class="inline">
+    <label for="account-filter">Account</label>
+    <select id="account-filter" name="account" onchange="this.form.submit()">
+      <option value="">All accounts</option>
+      {% for a in accounts %}<option {% if a == account %}selected{% endif %}>{{ a }}</option>{% endfor %}
+    </select>
+    <noscript><button>Filter</button></noscript>
+  </form>
+  {% endif %}
+</div>
+
+{% if holdings %}
+<div class="totals">
+  <div><span class="label">Holdings</span><span class="value">{{ holdings|length }}</span></div>
+  {% for currency, cost in cost_by_currency %}
+  <div><span class="label">Cost in {{ currency }}</span><span class="value">{{ cost|money }}</span></div>
+  {% endfor %}
+</div>
+<p class="hint">Live prices, NIS values and gains arrive in Phase 2. Costs include fees.</p>
+
+<table class="data">
+  <thead>
+    <tr>
+      <th>Symbol</th><th>Name</th><th>Exchange</th><th>Currency</th>
+      <th class="num">Shares</th><th class="num">Avg cost</th><th class="num">Cost basis</th>
+      <th>Accounts</th><th class="num">Lots</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for h in holdings %}
+    <tr class="clickable" onclick="location.href='/lots?symbol={{ h.security.symbol|urlencode }}'">
+      <td><a href="/lots?symbol={{ h.security.symbol|urlencode }}"><strong>{{ h.security.symbol }}</strong></a></td>
+      <td>{{ h.security.name }}</td>
+      <td>{{ h.security.exchange }}</td>
+      <td>{{ h.security.currency }}</td>
+      <td class="num">{{ h.shares|qty }}</td>
+      <td class="num">{{ h.average_cost|price }}</td>
+      <td class="num">{{ h.cost_basis|money }}</td>
+      <td>{{ h.accounts|join(", ") }}</td>
+      <td class="num">{{ h.lots|length }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<div class="empty">
+  <p>No holdings {% if account %}in {{ account }} {% endif %}yet.</p>
+  <p><a class="button" href="/lots/new">+ Add a purchase</a> or <a href="/import">import a broker CSV</a>.</p>
+</div>
+{% endif %}
+{% endblock %}

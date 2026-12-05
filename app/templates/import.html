@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Import CSV{% endblock %}
+{% block content %}
+<h1>Import from a broker CSV</h1>
+<form method="post" action="/import" enctype="multipart/form-data" class="card form">
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+  <div class="field">
+    <label for="account">Import into account</label>
+    <input id="account" name="account" value="{{ account }}" list="account-list" required>
+    <datalist id="account-list">{% for a in accounts %}<option value="{{ a }}">{% endfor %}</datalist>
+  </div>
+  <div class="field">
+    <label for="file">CSV file</label>
+    <input id="file" name="file" type="file" accept=".csv,.txt,text/csv" required>
+  </div>
+  <div class="buttons"><button class="button">Preview</button></div>
+</form>
+
+<section class="help">
+  <h2>What the file needs</h2>
+  <p>One row per purchase, with a header row. Columns are recognised by name (case and spaces ignored):</p>
+  <ul>
+    <li><strong>Symbol</strong> (Symbol, Ticker) or <strong>ISIN</strong>: an ISIN matches the stock most reliably</li>
+    <li><strong>Shares</strong> (Quantity, Qty, Units)</li>
+    <li><strong>Price</strong> (Trade Price, T. Price, Price per share): in the stock's currency; Tel Aviv in shekels, not agorot</li>
+    <li><strong>Date</strong> (Trade Date, Date/Time): YYYY-MM-DD or DD/MM/YYYY</li>
+    <li>Optional: <strong>Fee</strong> (Commission, Comm/Fee), <strong>Currency</strong>, <strong>Name</strong></li>
+  </ul>
+  <p>Nothing is saved until you confirm the preview.</p>
+</section>
+{% endblock %}

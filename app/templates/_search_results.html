@@ -1,0 +1,17 @@
+{% if error %}
+<p class="hint">{{ error }}</p>
+{% elif results %}
+<ul role="listbox">
+  {% for r in results %}
+  <li>
+    <button type="button" class="result" data-symbol="{{ r.symbol }}" data-currency="{{ r.currency }}"
+            data-label="{{ r.name }} · {{ r.exchange }} · {{ r.currency }}">
+      <strong>{{ r.symbol }}</strong> {{ r.name }}
+      <span class="meta">{{ r.exchange }}{% if r.country %} · {{ r.country }}{% endif %} · {{ r.currency }} · {{ r.quote_type }}</span>
+    </button>
+  </li>
+  {% endfor %}
+</ul>
+{% elif q %}
+<p class="hint">No stocks found for "{{ q }}".</p>
+{% endif %}

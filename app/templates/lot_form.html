@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{% if lot %}Edit purchase{% else %}Add purchase{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if lot %}Edit purchase{% else %}Add a purchase{% endif %}</h1>
+
+<form method="post" action="{% if lot %}/lots/{{ lot.id }}{% else %}/lots{% endif %}" class="card form" autocomplete="off">
+  <div class="field search-field">
+    <label for="symbol">Stock</label>
+    <input id="symbol" name="symbol" value="{{ form.symbol }}" required
+           placeholder="Company name, ticker or ISIN, e.g. Teva"
+           {% if not lot %}autofocus{% endif %}
+           hx-get="/securities/search" hx-trigger="input changed delay:300ms, focus once"
+           hx-target="#search-results" hx-sync="this:replace">
+    <div id="search-results" class="search-results" aria-live="polite"></div>
+    <small id="chosen" class="hint">Pick a listing so the exchange and currency are right.</small>
+    {% if errors.symbol %}<p class="error">{{ errors.symbol }}</p>{% endif %}
+  </div>
+
+  <div class="field">
+    <label for="account">Account</label>
+    <input id="account" name="account" value="{{ form.account }}" list="account-list" required
+           placeholder="e.g. IBI, Interactive Brokers">
+    <datalist id="account-list">{% for a in accounts %}<option value="{{ a }}">{% endfor %}</datalist>
+    {% if errors.account %}<p class="error">{{ errors.account }}</p>{% endif %}
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="shares">Shares</label>
+      <input id="shares" name="shares" value="{{ form.shares }}" inputmode="decimal" required>
+      {% if errors.shares %}<p class="error">{{ errors.shares }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="price_per_share">Price per share <span id="price-currency" class="hint">(in the stock's currency)</span></label>
+      <input id="price_per_share" name="price_per_share" value="{{ form.price_per_share }}" inputmode="decimal" required>
+      <small class="hint">Tel Aviv: in shekels, not agorot. London: in pounds, not pence.</small>
+      {% if errors.price_per_share %}<p class="error">{{ errors.price_per_share }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="bought_on">Purchase date</label>
+      <input id="bought_on" name="bought_on" type="date" value="{{ form.bought_on }}" required>
+      {% if errors.bought_on %}<p class="error">{{ errors.bought_on }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="fee">Broker fee</label>
+      <input id="fee" name="fee" value="{{ form.fee }}" inputmode="decimal">
+      {% if errors.fee %}<p class="error">{{ errors.fee }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="note">Note <span class="hint">(optional)</span></label>
+    <input id="note" name="note" value="{{ form.note }}">
+  </div>
+
+  <div class="buttons">
+    <button type="submit" class="button">Save</button>
+    <a href="{% if lot %}/lots?symbol={{ lot.symbol|urlencode }}{% else %}/{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

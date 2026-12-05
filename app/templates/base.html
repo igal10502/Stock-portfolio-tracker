@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Portfolio{% endblock %} · Stock Tracker</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">Stock Tracker</a>
+    <nav>
+      <a href="/">Holdings</a>
+      <a href="/lots">Purchases</a>
+      <a href="/import">Import CSV</a>
+      <a class="button" href="/lots/new">+ Add purchase</a>
+    </nav>
+  </header>
+  <main>
+    {% if msg %}<p class="flash" role="status">{{ msg }}</p>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
