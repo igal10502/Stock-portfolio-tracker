@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Import preview{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Check the import into <span class="pill">{{ account }}</span></h1>
+    <p class="sub">Ticked rows will be saved. Highlighted rows need a look: fix the symbol (Yahoo format, e.g. TEVA.TA) or untick them.</p>
+  </div>
+</div>
+{% if error %}<p class="error banner">{{ error }}</p>{% endif %}
+
+{% set counts = namespace(clean=0) %}
+{% for row, _ in rows %}{% if row.ready and not row.warnings %}{% set counts.clean = counts.clean + 1 %}{% endif %}{% endfor %}
+<div class="totals compact">
+  <div class="stat"><span class="label">Rows</span><span class="value">{{ rows|length }}</span></div>
+  <div class="stat ok-stat"><span class="label">Ready</span><span class="value">{{ counts.clean }}</span></div>
+  <div class="stat warn-stat"><span class="label">Need attention</span><span class="value">{{ rows|length - counts.clean }}</span></div>
+</div>
+
+<form method="post" action="/import/confirm" id="import-form">
+  <input type="hidden" name="account" value="{{ account }}">
+  <input type="hidden" name="row_count" value="{{ rows|length }}">
+  <table class="data" id="preview">
+    <thead>
+      <tr>
+        <th><input type="checkbox" id="select-all" aria-label="Select all rows"></th>
+        <th>Line</th><th>From file</th><th>Matched stock</th>
+        <th class="num">Shares</th><th class="num">Price</th><th>Date</th><th class="num">Fee</th><th>Notes</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row, include in rows %}
+      {% set i = loop.index0 %}
+      <tr class="{% if row.errors %}row-error{% elif not row.match or row.warnings %}row-warn{% endif %}">
+        <td>
+          <input type="checkbox" class="row-check" name="rows-{{ i }}-include" {% if include %}checked{% endif %} aria-label="Import line {{ row.line }}">
+          <input type="hidden" name="rows-{{ i }}-line" value="{{ row.line }}">
+          <input type="hidden" name="rows-{{ i }}-isin" value="{{ row.isin }}">
+          <input type="hidden" name="rows-{{ i }}-name" value="{{ row.name }}">
+          <input type="hidden" name="rows-{{ i }}-currency" value="{{ row.currency }}">
+          <input type="hidden" name="rows-{{ i }}-shares" value="{{ row.shares if row.shares is not none else '' }}">
+          <input type="hidden" name="rows-{{ i }}-price" value="{{ row.price if row.price is not none else '' }}">
+          <input type="hidden" name="rows-{{ i }}-fee" value="{{ row.fee }}">
+          <input type="hidden" name="rows-{{ i }}-bought_on" value="{{ row.bought_on.isoformat() if row.bought_on else '' }}">
+        </td>
+        <td class="meta">{{ row.line }}</td>
+        <td>
+          {{ row.symbol or "" }}{% if row.isin %} <span class="meta">{{ row.isin }}</span>{% endif %}
+          {% if row.name %}<br><span class="meta">{{ row.name }}</span>{% endif %}
+        </td>
+        <td>
+          <input class="symbol-input" name="rows-{{ i }}-symbol" value="{{ row.match.symbol if row.match else row.symbol }}" aria-label="Symbol for line {{ row.line }}">
+          {% if row.match %}<br><span class="meta">{{ row.match.name }} · {{ row.match.exchange }} · <span class="ccy ccy-{{ row.match.currency }}">{{ row.match.currency }}</span></span>{% endif %}
+        </td>
+        <td class="num">{{ row.shares|qty }}</td>
+        <td class="num">{{ row.price|price }}{% if row.currency %} <span class="meta">{{ row.currency }}</span>{% endif %}</td>
+        <td>{{ row.bought_on.strftime("%d/%m/%Y") if row.bought_on else "—" }}</td>
+        <td class="num">{{ row.fee|money }}</td>
+        <td class="notes">
+          {% for e in row.errors %}<p class="error">{{ e }}</p>{% endfor %}
+          {% for w in row.warnings %}<p class="warn">{{ w }}</p>{% endfor %}
+          {% if not row.errors and not row.warnings %}<span class="ok-mark">✓ ready</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <div class="buttons sticky-actions">
+    <button class="button" id="import-button">Import ticked rows</button>
+    <a href="/import" class="button ghost">Cancel</a>
+  </div>
+</form>
+{% endblock %}

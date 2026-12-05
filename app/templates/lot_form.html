@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}{% if lot %}Edit purchase{% else %}Add purchase{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{% if lot %}Edit purchase{% else %}Add a purchase{% endif %}</h1>
+    <p class="sub">{% if lot %}{{ lot.symbol }} · bought {{ lot.bought_on.strftime("%d/%m/%Y") }}{% else %}Search, fill in four numbers, save.{% endif %}</p>
+  </div>
+</div>
+
+<form method="post" action="{% if lot %}/lots/{{ lot.id }}{% else %}/lots{% endif %}" class="card form" autocomplete="off" id="lot-form">
+  <div class="field search-field">
+    <label for="symbol">Stock</label>
+    <div class="input-wrap">
+      <span class="input-icon" aria-hidden="true">⌕</span>
+      <input id="symbol" name="symbol" value="{{ form.symbol }}" required
+             placeholder="Company, ticker or ISIN — e.g. Teva, AAPL, SAP.DE"
+             {% if not lot %}autofocus{% endif %}
+             role="combobox" aria-controls="search-results" aria-autocomplete="list"
+             hx-get="/securities/search" hx-trigger="input changed delay:250ms"
+             hx-target="#search-results" hx-sync="this:replace" hx-indicator="#search-spinner">
+      <span id="search-spinner" class="spinner htmx-indicator" aria-hidden="true"></span>
+    </div>
+    <div id="search-results" class="search-results" aria-live="polite"></div>
+    <div id="chosen" class="chosen {% if not currency %}hidden{% endif %}">
+      {% if currency %}<span class="ccy ccy-{{ currency }}">{{ currency }}</span> {{ form.symbol|upper }}{% endif %}
+    </div>
+    {% if errors.symbol %}<p class="error">{{ errors.symbol }}</p>{% endif %}
+  </div>
+
+  <div class="field">
+    <label for="account">Account</label>
+    <input id="account" name="account" value="{{ form.account }}" list="account-list" required
+           placeholder="e.g. IBI, Interactive Brokers">
+    <datalist id="account-list">{% for a in accounts %}<option value="{{ a }}">{% endfor %}</datalist>
+    {% if errors.account %}<p class="error">{{ errors.account }}</p>{% endif %}
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="shares">Shares</label>
+      <input id="shares" name="shares" value="{{ form.shares }}" inputmode="decimal" required placeholder="0">
+      {% if errors.shares %}<p class="error">{{ errors.shares }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="price_per_share">Price per share <span id="price-currency" class="ccy-label">{% if currency %}in {{ currency }}{% else %}in the stock's currency{% endif %}</span></label>
+      <input id="price_per_share" name="price_per_share" value="{{ form.price_per_share }}" inputmode="decimal" required placeholder="0.00">
+      <small class="hint">Tel Aviv in shekels (not agorot) · London in pounds (not pence)</small>
+      {% if errors.price_per_share %}<p class="error">{{ errors.price_per_share }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="field">
+      <label for="bought_on">Purchase date</label>
+      <input id="bought_on" name="bought_on" type="date" value="{{ form.bought_on }}" required>
+      {% if errors.bought_on %}<p class="error">{{ errors.bought_on }}</p>{% endif %}
+    </div>
+    <div class="field">
+      <label for="fee">Broker fee</label>
+      <input id="fee" name="fee" value="{{ form.fee }}" inputmode="decimal" placeholder="0">
+      {% if errors.fee %}<p class="error">{{ errors.fee }}</p>{% endif %}
+    </div>
+  </div>
+
+  <div class="field">
+    <label for="note">Note <span class="hint">optional</span></label>
+    <input id="note" name="note" value="{{ form.note }}">
+  </div>
+
+  <div class="summary" id="cost-summary" data-currency="{{ currency }}" aria-live="polite">
+    <span class="label">Total cost</span>
+    <span class="value" id="cost-total">—</span>
+    <span class="formula" id="cost-formula"></span>
+  </div>
+
+  <div class="buttons">
+    <button type="submit" class="button">{% if lot %}Save changes{% else %}Save purchase{% endif %}</button>
+    <a href="{% if lot %}/lots?symbol={{ lot.symbol|urlencode }}{% else %}/{% endif %}" class="button ghost">Cancel</a>
+    <span class="hint kbd-hint"><kbd>Ctrl</kbd>+<kbd>Enter</kbd> to save</span>
+  </div>
+</form>
+{% endblock %}

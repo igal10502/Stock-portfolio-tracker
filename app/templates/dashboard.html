@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Holdings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Holdings</h1>
+    <p class="sub">{% if account %}Account: {{ account }}{% else %}All accounts{% endif %}</p>
+  </div>
+  {% if holdings %}
+  <div class="search-box">
+    <input type="search" data-filter="#holdings" placeholder="Filter stocks…  /" aria-label="Filter holdings">
+  </div>
+  {% endif %}
+</div>
+
+{% if accounts|length > 1 %}
+<nav class="chips" aria-label="Accounts">
+  <a href="/" class="chip {% if not account %}active{% endif %}">All</a>
+  {% for a in accounts %}
+  <a href="/?account={{ a|urlencode }}" class="chip {% if a == account %}active{% endif %}">{{ a }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
+{% if holdings %}
+<div class="totals">
+  <div class="stat">
+    <span class="label">Holdings</span>
+    <span class="value" data-countup="{{ holdings|length }}" data-places="0">{{ holdings|length }}</span>
+  </div>
+  {% for currency, cost in cost_by_currency %}
+  <div class="stat">
+    <span class="label"><span class="ccy ccy-{{ currency }}">{{ currency }}</span> invested</span>
+    <span class="value" data-countup="{{ cost }}" data-places="2">{{ cost|money }}</span>
+  </div>
+  {% endfor %}
+  <div class="stat muted-stat">
+    <span class="label">Value in NIS (₪) · gain</span>
+    <span class="value">Phase 2</span>
+  </div>
+</div>
+
+<table class="data sortable grouped" id="holdings">
+  <thead>
+    <tr>
+      <th class="expander-col"></th>
+      <th data-sort="text">Symbol</th>
+      <th data-sort="text">Name</th>
+      <th data-sort="text">Exchange</th>
+      <th data-sort="text">Currency</th>
+      <th data-sort="num" class="num">Shares</th>
+      <th data-sort="num" class="num">Avg cost</th>
+      <th data-sort="num" class="num">Cost basis</th>
+      <th data-sort="text">Accounts</th>
+      <th data-sort="num" class="num">Lots</th>
+    </tr>
+  </thead>
+  {% for h in holdings %}
+  <tbody class="holding" data-search="{{ h.security.symbol }} {{ h.security.name }} {{ h.security.exchange }} {{ h.accounts|join(' ') }}">
+    <tr class="main-row" tabindex="0" aria-expanded="false" title="Show purchases">
+      <td class="expander-col"><span class="chevron" aria-hidden="true">›</span></td>
+      <td data-value="{{ h.security.symbol }}"><strong>{{ h.security.symbol }}</strong></td>
+      <td data-value="{{ h.security.name }}" class="name">{{ h.security.name }}</td>
+      <td data-value="{{ h.security.exchange }}">{{ h.security.exchange }}</td>
+      <td data-value="{{ h.security.currency }}"><span class="ccy ccy-{{ h.security.currency }}">{{ h.security.currency }}</span></td>
+      <td class="num" data-value="{{ h.shares }}">{{ h.shares|qty }}</td>
+      <td class="num" data-value="{{ h.average_cost }}">{{ h.average_cost|price }}</td>
+      <td class="num" data-value="{{ h.cost_basis }}">{{ h.cost_basis|money }}</td>
+      <td data-value="{{ h.accounts|join(', ') }}">{{ h.accounts|join(", ") }}</td>
+      <td class="num" data-value="{{ h.lots|length }}">{{ h.lots|length }}</td>
+    </tr>
+    <tr class="detail-row" hidden>
+      <td colspan="10">
+        <div class="detail" hx-get="/holdings/lots?symbol={{ h.security.symbol|urlencode }}&account={{ account|urlencode }}"
+             hx-trigger="intersect once" hx-swap="innerHTML">
+          <div class="skeleton"></div><div class="skeleton short"></div>
+        </div>
+      </td>
+    </tr>
+  </tbody>
+  {% endfor %}
+  <tbody class="no-match" hidden><tr><td colspan="10">No holdings match the filter.</td></tr></tbody>
+</table>
+<p class="hint footnote">Click a row to see its purchases · click a column to sort · costs include fees</p>
+{% else %}
+<div class="empty">
+  <div class="empty-icon" aria-hidden="true">◇</div>
+  <h2>No holdings {% if account %}in {{ account }} {% endif %}yet</h2>
+  <p>Add your first purchase, or bring everything in from your broker.</p>
+  <p class="empty-actions"><a class="button" href="/lots/new">+ Add a purchase</a> <a class="button secondary" href="/import">Import a broker CSV</a></p>
+</div>
+{% endif %}
+{% endblock %}

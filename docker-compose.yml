@@ -1,0 +1,11 @@
+services:
+  tracker:
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"   # reachable from this laptop only
+    volumes:
+      - ./data:/data             # the SQLite file lives here, outside the container
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
