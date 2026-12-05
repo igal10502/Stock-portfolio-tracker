@@ -2,56 +2,92 @@
 {% block title %}Holdings{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Holdings</h1>
-  {% if accounts %}
-  <form method="get" action="/" class="inline">
-    <label for="account-filter">Account</label>
-    <select id="account-filter" name="account" onchange="this.form.submit()">
-      <option value="">All accounts</option>
-      {% for a in accounts %}<option {% if a == account %}selected{% endif %}>{{ a }}</option>{% endfor %}
-    </select>
-    <noscript><button>Filter</button></noscript>
-  </form>
+  <div>
+    <h1>Holdings</h1>
+    <p class="sub">{% if account %}Account: {{ account }}{% else %}All accounts{% endif %}</p>
+  </div>
+  {% if holdings %}
+  <div class="search-box">
+    <input type="search" data-filter="#holdings" placeholder="Filter stocks…  /" aria-label="Filter holdings">
+  </div>
   {% endif %}
 </div>
 
+{% if accounts|length > 1 %}
+<nav class="chips" aria-label="Accounts">
+  <a href="/" class="chip {% if not account %}active{% endif %}">All</a>
+  {% for a in accounts %}
+  <a href="/?account={{ a|urlencode }}" class="chip {% if a == account %}active{% endif %}">{{ a }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
 {% if holdings %}
 <div class="totals">
-  <div><span class="label">Holdings</span><span class="value">{{ holdings|length }}</span></div>
+  <div class="stat">
+    <span class="label">Holdings</span>
+    <span class="value" data-countup="{{ holdings|length }}" data-places="0">{{ holdings|length }}</span>
+  </div>
   {% for currency, cost in cost_by_currency %}
-  <div><span class="label">Cost in {{ currency }}</span><span class="value">{{ cost|money }}</span></div>
+  <div class="stat">
+    <span class="label"><span class="ccy ccy-{{ currency }}">{{ currency }}</span> invested</span>
+    <span class="value" data-countup="{{ cost }}" data-places="2">{{ cost|money }}</span>
+  </div>
   {% endfor %}
+  <div class="stat muted-stat">
+    <span class="label">Value in NIS (₪) · gain</span>
+    <span class="value">Phase 2</span>
+  </div>
 </div>
-<p class="hint">Live prices, NIS values and gains arrive in Phase 2. Costs include fees.</p>
 
-<table class="data">
+<table class="data sortable grouped" id="holdings">
   <thead>
     <tr>
-      <th>Symbol</th><th>Name</th><th>Exchange</th><th>Currency</th>
-      <th class="num">Shares</th><th class="num">Avg cost</th><th class="num">Cost basis</th>
-      <th>Accounts</th><th class="num">Lots</th>
+      <th class="expander-col"></th>
+      <th data-sort="text">Symbol</th>
+      <th data-sort="text">Name</th>
+      <th data-sort="text">Exchange</th>
+      <th data-sort="text">Currency</th>
+      <th data-sort="num" class="num">Shares</th>
+      <th data-sort="num" class="num">Avg cost</th>
+      <th data-sort="num" class="num">Cost basis</th>
+      <th data-sort="text">Accounts</th>
+      <th data-sort="num" class="num">Lots</th>
     </tr>
   </thead>
-  <tbody>
-    {% for h in holdings %}
-    <tr class="clickable" onclick="location.href='/lots?symbol={{ h.security.symbol|urlencode }}'">
-      <td><a href="/lots?symbol={{ h.security.symbol|urlencode }}"><strong>{{ h.security.symbol }}</strong></a></td>
-      <td>{{ h.security.name }}</td>
-      <td>{{ h.security.exchange }}</td>
-      <td>{{ h.security.currency }}</td>
-      <td class="num">{{ h.shares|qty }}</td>
-      <td class="num">{{ h.average_cost|price }}</td>
-      <td class="num">{{ h.cost_basis|money }}</td>
-      <td>{{ h.accounts|join(", ") }}</td>
-      <td class="num">{{ h.lots|length }}</td>
+  {% for h in holdings %}
+  <tbody class="holding" data-search="{{ h.security.symbol }} {{ h.security.name }} {{ h.security.exchange }} {{ h.accounts|join(' ') }}">
+    <tr class="main-row" tabindex="0" aria-expanded="false" title="Show purchases">
+      <td class="expander-col"><span class="chevron" aria-hidden="true">›</span></td>
+      <td data-value="{{ h.security.symbol }}"><strong>{{ h.security.symbol }}</strong></td>
+      <td data-value="{{ h.security.name }}" class="name">{{ h.security.name }}</td>
+      <td data-value="{{ h.security.exchange }}">{{ h.security.exchange }}</td>
+      <td data-value="{{ h.security.currency }}"><span class="ccy ccy-{{ h.security.currency }}">{{ h.security.currency }}</span></td>
+      <td class="num" data-value="{{ h.shares }}">{{ h.shares|qty }}</td>
+      <td class="num" data-value="{{ h.average_cost }}">{{ h.average_cost|price }}</td>
+      <td class="num" data-value="{{ h.cost_basis }}">{{ h.cost_basis|money }}</td>
+      <td data-value="{{ h.accounts|join(', ') }}">{{ h.accounts|join(", ") }}</td>
+      <td class="num" data-value="{{ h.lots|length }}">{{ h.lots|length }}</td>
     </tr>
-    {% endfor %}
+    <tr class="detail-row" hidden>
+      <td colspan="10">
+        <div class="detail" hx-get="/holdings/lots?symbol={{ h.security.symbol|urlencode }}&account={{ account|urlencode }}"
+             hx-trigger="intersect once" hx-swap="innerHTML">
+          <div class="skeleton"></div><div class="skeleton short"></div>
+        </div>
+      </td>
+    </tr>
   </tbody>
+  {% endfor %}
+  <tbody class="no-match" hidden><tr><td colspan="10">No holdings match the filter.</td></tr></tbody>
 </table>
+<p class="hint footnote">Click a row to see its purchases · click a column to sort · costs include fees</p>
 {% else %}
 <div class="empty">
-  <p>No holdings {% if account %}in {{ account }} {% endif %}yet.</p>
-  <p><a class="button" href="/lots/new">+ Add a purchase</a> or <a href="/import">import a broker CSV</a>.</p>
+  <div class="empty-icon" aria-hidden="true">◇</div>
+  <h2>No holdings {% if account %}in {{ account }} {% endif %}yet</h2>
+  <p>Add your first purchase, or bring everything in from your broker.</p>
+  <p class="empty-actions"><a class="button" href="/lots/new">+ Add a purchase</a> <a class="button secondary" href="/import">Import a broker CSV</a></p>
 </div>
 {% endif %}
 {% endblock %}

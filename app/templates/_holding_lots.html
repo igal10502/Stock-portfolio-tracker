@@ -1,0 +1,27 @@
+<div class="detail-head">
+  <span>{{ lots|length }} purchase{{ "s" if lots|length != 1 }} of <strong>{{ symbol }}</strong></span>
+  <span class="detail-actions">
+    <a href="/lots/new?symbol={{ symbol|urlencode }}" class="button small">+ Add lot</a>
+    <a href="/lots?symbol={{ symbol|urlencode }}" class="button small secondary">Manage</a>
+  </span>
+</div>
+<table class="mini">
+  <thead>
+    <tr><th>Date</th><th>Account</th><th class="num">Shares</th><th class="num">Price</th><th class="num">Fee</th><th class="num">Total cost</th><th class="num">Sold</th><th>Source</th><th></th></tr>
+  </thead>
+  <tbody>
+    {% for lot in lots %}
+    <tr>
+      <td>{{ lot.bought_on.strftime("%d/%m/%Y") }}</td>
+      <td>{{ lot.account }}</td>
+      <td class="num">{{ lot.shares|qty }}</td>
+      <td class="num">{{ lot.price_per_share|price }}</td>
+      <td class="num">{{ lot.fee|money }}</td>
+      <td class="num">{{ lot_cost(lot)|money }} <span class="meta">{{ lot.security.currency }}</span></td>
+      <td class="num">{% if lot.sales %}{{ lot.sold_shares|qty }}{% else %}—{% endif %}</td>
+      <td><span class="tag tag-{{ lot.source }}">{{ lot.source }}</span></td>
+      <td><a href="/lots/{{ lot.id }}/edit">Edit</a></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

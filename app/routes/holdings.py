@@ -6,11 +6,11 @@ from decimal import Decimal
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.models import Lot
+from app.models import Lot, Security
 from app.parsing import parse_decimal
 from app.providers.base import ProviderError
 from app.securities import UnknownSymbolError, get_or_create_security
@@ -18,8 +18,10 @@ from app.web import (
     ProviderDep,
     SessionDep,
     account_names,
+    is_htmx,
     last_used_account,
     templates,
+    toast_response,
 )
 
 router = APIRouter()
@@ -94,9 +96,16 @@ def _render_form(request, session, form: LotForm, errors=None, lot: Lot | None =
             "errors": errors or {},
             "lot": lot,
             "accounts": account_names(session),
+            "currency": _known_currency(session, form.symbol),
         },
         status_code=status,
     )
+
+
+def _known_currency(session, symbol: str) -> str:
+    """The currency of an already-stored security, so the form can label the price."""
+    security = session.get(Security, symbol.strip().upper()) if symbol.strip() else None
+    return security.currency if security else ""
 
 
 def _resolve_security(session, provider, form: LotForm, errors: dict[str, str]):
@@ -217,18 +226,21 @@ async def update_lot(request: Request, session: SessionDep, provider: ProviderDe
 
 
 @router.post("/lots/{lot_id}/delete")
-def delete_lot(session: SessionDep, lot_id: int):
+def delete_lot(request: Request, session: SessionDep, lot_id: int) -> Response:
+    """Deletes a lot. From HTMX the row is removed in place and a toast confirms."""
     lot = _get_lot(session, lot_id)
     if lot.sales:
-        return _redirect(
-            "/lots",
-            symbol=lot.symbol,
-            msg="This purchase has sales recorded against it, so it can't be deleted.",
-        )
+        message = "This purchase has sales recorded against it, so it can't be deleted."
+        if is_htmx(request):
+            return toast_response(message, kind="error", swap=False)
+        return _redirect("/lots", symbol=lot.symbol, msg=message)
     symbol, shares = lot.symbol, lot.shares
     session.delete(lot)
     session.commit()
-    return _redirect("/lots", msg=f"Deleted the purchase of {shares.normalize():f} × {symbol}.")
+    message = f"Deleted the purchase of {shares.normalize():f} × {symbol}."
+    if is_htmx(request):
+        return toast_response(message)
+    return _redirect("/lots", msg=message)
 
 
 def lot_cost(lot: Lot) -> Decimal:

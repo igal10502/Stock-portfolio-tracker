@@ -232,3 +232,49 @@ def test_reimport_is_flagged_and_unticked(client, session):
 def test_import_rejects_bad_files(client):
     assert "Missing column" in upload(client, b"Foo,Bar\n1,2\n").text
     assert "Choose the account" in upload(client, CSV, account="").text
+
+
+HX = {"HX-Request": "true"}
+
+
+def test_htmx_delete_removes_row_in_place_with_toast(client, session):
+    add(client)
+    lot_id = session.scalars(select(Lot.id)).one()
+    response = client.post(f"/lots/{lot_id}/delete", headers=HX)
+    assert response.status_code == 200 and response.text == ""
+    assert "Deleted the purchase of 10" in response.headers["HX-Trigger"]
+    session.expire_all()
+    assert session.get(Lot, lot_id) is None
+
+
+def test_htmx_delete_refusal_keeps_row(client, session):
+    add(client)
+    lot = session.scalars(select(Lot)).one()
+    session.add(
+        Sale(
+            lot_id=lot.id,
+            shares=D("1"),
+            price_per_share=D("1"),
+            fee=D("0"),
+            sold_on=date(2024, 6, 1),
+        )
+    )
+    session.commit()
+    response = client.post(f"/lots/{lot.id}/delete", headers=HX)
+    assert response.headers["HX-Reswap"] == "none"
+    assert '"kind": "error"' in response.headers["HX-Trigger"]
+
+
+def test_holding_detail_partial(client):
+    add(client, account="IBI")
+    add(client, account="Interactive Brokers", shares="3", bought_on="2024-02-01")
+    page = client.get("/holdings/lots", params={"symbol": "AAPL"}).text
+    assert "2 purchases of" in page and "Interactive Brokers" in page
+    page = client.get("/holdings/lots", params={"symbol": "AAPL", "account": "IBI"}).text
+    assert "1 purchase of" in page and "Interactive Brokers" not in page
+
+
+def test_form_shows_currency_of_known_stock(client):
+    add(client, symbol="TEVA.TA", price_per_share="60")
+    page = client.get("/lots/new", params={"symbol": "TEVA.TA"}).text
+    assert "in ILS" in page

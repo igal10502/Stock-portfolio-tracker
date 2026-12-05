@@ -37,3 +37,19 @@ def dashboard(request: Request, session: SessionDep, account: str = "", msg: str
             "msg": msg,
         },
     )
+
+
+@router.get("/holdings/lots")
+def holding_lots(request: Request, session: SessionDep, symbol: str, account: str = ""):
+    """HTMX partial: the purchases behind one holding, shown when its row is expanded."""
+    query = (
+        select(Lot)
+        .options(selectinload(Lot.security), selectinload(Lot.sales))
+        .where(Lot.symbol == symbol)
+        .order_by(Lot.bought_on.desc(), Lot.id.desc())
+    )
+    if account:
+        query = query.where(Lot.account == account)
+    return templates.TemplateResponse(
+        request, "_holding_lots.html", {"lots": session.scalars(query).all(), "symbol": symbol}
+    )

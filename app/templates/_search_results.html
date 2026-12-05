@@ -1,17 +1,20 @@
 {% if error %}
-<p class="hint">{{ error }}</p>
+<div class="dropdown"><p class="dropdown-msg">{{ error }}</p></div>
 {% elif results %}
-<ul role="listbox">
+<ul class="dropdown" role="listbox">
   {% for r in results %}
-  <li>
+  <li role="option">
     <button type="button" class="result" data-symbol="{{ r.symbol }}" data-currency="{{ r.currency }}"
-            data-label="{{ r.name }} · {{ r.exchange }} · {{ r.currency }}">
-      <strong>{{ r.symbol }}</strong> {{ r.name }}
-      <span class="meta">{{ r.exchange }}{% if r.country %} · {{ r.country }}{% endif %} · {{ r.currency }} · {{ r.quote_type }}</span>
+            data-name="{{ r.name }}" data-exchange="{{ r.exchange }}">
+      <span class="result-main"><strong>{{ r.symbol }}</strong> <span class="result-name">{{ r.name }}</span></span>
+      <span class="result-meta">
+        <span>{{ r.exchange }}{% if r.country %} · {{ r.country }}{% endif %}</span>
+        <span class="ccy ccy-{{ r.currency }}">{{ r.currency }}</span>
+      </span>
     </button>
   </li>
   {% endfor %}
 </ul>
 {% elif q %}
-<p class="hint">No stocks found for "{{ q }}".</p>
+<div class="dropdown"><p class="dropdown-msg">No stocks found for "{{ q }}".</p></div>
 {% endif %}

@@ -1,10 +1,12 @@
 """Shared pieces for the web routes: dependencies, templates and display filters."""
 
+import json
 from decimal import Decimal
 from pathlib import Path
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
+from fastapi.responses import Response
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -30,11 +32,11 @@ def qty(value: Decimal | None) -> str:
 
 
 def price(value: Decimal | None) -> str:
-    """Prices: at least 2 decimals, up to 6 when the price has them."""
+    """Prices: at least 2 decimals, up to 4 when the price has them."""
     if value is None:
         return "—"
     exponent = value.normalize().as_tuple().exponent
-    places = min(max(-exponent if isinstance(exponent, int) else 0, 2), 6)
+    places = min(max(-exponent if isinstance(exponent, int) else 0, 2), 4)
     return f"{value:,.{places}f}"
 
 
@@ -47,3 +49,16 @@ def account_names(session: Session) -> list[str]:
 
 def last_used_account(session: Session) -> str:
     return session.scalars(select(Lot.account).order_by(Lot.id.desc()).limit(1)).first() or ""
+
+
+def is_htmx(request: Request) -> bool:
+    """True for requests made by HTMX (but not boosted page navigation)."""
+    return request.headers.get("HX-Request") == "true" and not request.headers.get("HX-Boosted")
+
+
+def toast_response(message: str, kind: str = "ok", swap: bool = True) -> Response:
+    """An empty HTMX response that shows a toast; swap=False leaves the page as it is."""
+    headers = {"HX-Trigger": json.dumps({"toast": {"message": message, "kind": kind}})}
+    if not swap:
+        headers["HX-Reswap"] = "none"
+    return Response(status_code=200, headers=headers)

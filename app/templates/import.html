@@ -1,31 +1,39 @@
 {% extends "base.html" %}
 {% block title %}Import CSV{% endblock %}
 {% block content %}
-<h1>Import from a broker CSV</h1>
-<form method="post" action="/import" enctype="multipart/form-data" class="card form">
-  {% if error %}<p class="error">{{ error }}</p>{% endif %}
-  <div class="field">
-    <label for="account">Import into account</label>
-    <input id="account" name="account" value="{{ account }}" list="account-list" required>
-    <datalist id="account-list">{% for a in accounts %}<option value="{{ a }}">{% endfor %}</datalist>
+<div class="page-head">
+  <div>
+    <h1>Import from a broker CSV</h1>
+    <p class="sub">Nothing is saved until you confirm the preview.</p>
   </div>
-  <div class="field">
-    <label for="file">CSV file</label>
-    <input id="file" name="file" type="file" accept=".csv,.txt,text/csv" required>
-  </div>
-  <div class="buttons"><button class="button">Preview</button></div>
-</form>
+</div>
+<div class="split">
+  <form method="post" action="/import" enctype="multipart/form-data" class="card form">
+    {% if error %}<p class="error banner">{{ error }}</p>{% endif %}
+    <div class="field">
+      <label for="account">Import into account</label>
+      <input id="account" name="account" value="{{ account }}" list="account-list" required placeholder="e.g. Interactive Brokers">
+      <datalist id="account-list">{% for a in accounts %}<option value="{{ a }}">{% endfor %}</datalist>
+    </div>
+    <label class="dropzone" for="file">
+      <input id="file" name="file" type="file" accept=".csv,.txt,text/csv" required>
+      <span class="dropzone-icon" aria-hidden="true">⇪</span>
+      <span class="dropzone-text">Drop your CSV here or <u>browse</u></span>
+      <span class="dropzone-file" aria-live="polite"></span>
+    </label>
+    <div class="buttons"><button class="button">Preview import →</button></div>
+  </form>
 
-<section class="help">
-  <h2>What the file needs</h2>
-  <p>One row per purchase, with a header row. Columns are recognised by name (case and spaces ignored):</p>
-  <ul>
-    <li><strong>Symbol</strong> (Symbol, Ticker) or <strong>ISIN</strong>: an ISIN matches the stock most reliably</li>
-    <li><strong>Shares</strong> (Quantity, Qty, Units)</li>
-    <li><strong>Price</strong> (Trade Price, T. Price, Price per share): in the stock's currency; Tel Aviv in shekels, not agorot</li>
-    <li><strong>Date</strong> (Trade Date, Date/Time): YYYY-MM-DD or DD/MM/YYYY</li>
-    <li>Optional: <strong>Fee</strong> (Commission, Comm/Fee), <strong>Currency</strong>, <strong>Name</strong></li>
-  </ul>
-  <p>Nothing is saved until you confirm the preview.</p>
-</section>
+  <section class="card help">
+    <h2>What the file needs</h2>
+    <p>One row per purchase, with a header row. Columns are recognised by name:</p>
+    <dl>
+      <dt>Symbol or ISIN</dt><dd>Symbol, Ticker · an ISIN matches most reliably</dd>
+      <dt>Shares</dt><dd>Quantity, Qty, Units</dd>
+      <dt>Price</dt><dd>Trade Price, T. Price · Tel Aviv in shekels, not agorot</dd>
+      <dt>Date</dt><dd>Trade Date, Date/Time · YYYY-MM-DD or DD/MM/YYYY</dd>
+      <dt>Optional</dt><dd>Fee / Commission, Currency, Name</dd>
+    </dl>
+  </section>
+</div>
 {% endblock %}

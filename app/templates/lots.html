@@ -2,55 +2,66 @@
 {% block title %}Purchases{% endblock %}
 {% block content %}
 <div class="page-head">
-  <h1>Purchases{% if symbol %} · {{ symbol }}{% endif %}</h1>
-  <form method="get" action="/lots" class="inline">
-    {% if symbol %}<input type="hidden" name="symbol" value="{{ symbol }}">{% endif %}
-    <label for="account-filter">Account</label>
-    <select id="account-filter" name="account" onchange="this.form.submit()">
-      <option value="">All accounts</option>
-      {% for a in accounts %}<option {% if a == account %}selected{% endif %}>{{ a }}</option>{% endfor %}
-    </select>
-    {% if symbol %}<a href="/lots{% if account %}?account={{ account|urlencode }}{% endif %}">Show all stocks</a>{% endif %}
-    <a class="button secondary" href="/lots/new?symbol={{ symbol|urlencode }}">+ Add lot</a>
-  </form>
+  <div>
+    <h1>Purchases{% if symbol %} <span class="pill">{{ symbol }}</span>{% endif %}</h1>
+    <p class="sub">{{ lots|length }} lot{{ "s" if lots|length != 1 }}{% if account %} in {{ account }}{% endif %}{% if symbol %} · <a href="/lots{% if account %}?account={{ account|urlencode }}{% endif %}">show all stocks</a>{% endif %}</p>
+  </div>
+  <div class="head-actions">
+    {% if lots %}<input type="search" data-filter="#lots" placeholder="Filter…  /" aria-label="Filter purchases">{% endif %}
+    <a class="button secondary" href="/lots/new{% if symbol %}?symbol={{ symbol|urlencode }}{% endif %}">+ Add lot</a>
+  </div>
 </div>
 
+{% if accounts|length > 1 %}
+<nav class="chips" aria-label="Accounts">
+  <a href="/lots{% if symbol %}?symbol={{ symbol|urlencode }}{% endif %}" class="chip {% if not account %}active{% endif %}">All</a>
+  {% for a in accounts %}
+  <a href="/lots?account={{ a|urlencode }}{% if symbol %}&symbol={{ symbol|urlencode }}{% endif %}" class="chip {% if a == account %}active{% endif %}">{{ a }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
+
 {% if lots %}
-<table class="data">
+<table class="data sortable" id="lots">
   <thead>
     <tr>
-      <th>Date</th><th>Symbol</th><th>Account</th>
-      <th class="num">Shares</th><th class="num">Price</th><th>Cur.</th>
-      <th class="num">Fee</th><th class="num">Total cost</th><th class="num">Sold</th>
-      <th>Source</th><th>Note</th><th></th>
+      <th data-sort="text">Date</th><th data-sort="text">Symbol</th><th data-sort="text">Account</th>
+      <th data-sort="num" class="num">Shares</th><th data-sort="num" class="num">Price</th><th>Cur.</th>
+      <th data-sort="num" class="num">Fee</th><th data-sort="num" class="num">Total cost</th><th class="num">Sold</th>
+      <th data-sort="text">Source</th><th>Note</th><th></th>
     </tr>
   </thead>
   <tbody>
     {% for lot in lots %}
-    <tr>
-      <td>{{ lot.bought_on.strftime("%d/%m/%Y") }}</td>
-      <td><a href="/lots?symbol={{ lot.symbol|urlencode }}">{{ lot.symbol }}</a></td>
-      <td>{{ lot.account }}</td>
-      <td class="num">{{ lot.shares|qty }}</td>
-      <td class="num">{{ lot.price_per_share|price }}</td>
-      <td>{{ lot.security.currency }}</td>
-      <td class="num">{{ lot.fee|money }}</td>
-      <td class="num">{{ lot_cost(lot)|money }}</td>
+    <tr data-search="{{ lot.symbol }} {{ lot.security.name }} {{ lot.account }} {{ lot.note or '' }} {{ lot.bought_on.strftime('%d/%m/%Y') }}">
+      <td data-value="{{ lot.bought_on.isoformat() }}">{{ lot.bought_on.strftime("%d/%m/%Y") }}</td>
+      <td data-value="{{ lot.symbol }}"><a href="/lots?symbol={{ lot.symbol|urlencode }}"><strong>{{ lot.symbol }}</strong></a></td>
+      <td data-value="{{ lot.account }}">{{ lot.account }}</td>
+      <td class="num" data-value="{{ lot.shares }}">{{ lot.shares|qty }}</td>
+      <td class="num" data-value="{{ lot.price_per_share }}">{{ lot.price_per_share|price }}</td>
+      <td><span class="ccy ccy-{{ lot.security.currency }}">{{ lot.security.currency }}</span></td>
+      <td class="num" data-value="{{ lot.fee }}">{{ lot.fee|money }}</td>
+      <td class="num" data-value="{{ lot_cost(lot) }}">{{ lot_cost(lot)|money }}</td>
       <td class="num">{% if lot.sales %}{{ lot.sold_shares|qty }}{% else %}—{% endif %}</td>
-      <td>{{ lot.source }}</td>
+      <td data-value="{{ lot.source }}"><span class="tag tag-{{ lot.source }}">{{ lot.source }}</span></td>
       <td class="note">{{ lot.note or "" }}</td>
       <td class="actions">
-        <a href="/lots/{{ lot.id }}/edit">Edit</a>
-        <form method="post" action="/lots/{{ lot.id }}/delete"
-              onsubmit="return confirm('Delete this purchase of {{ lot.shares|qty }} × {{ lot.symbol }}?')">
-          <button class="link danger">Delete</button>
-        </form>
+        <a href="/lots/{{ lot.id }}/edit" class="icon-btn" title="Edit">Edit</a>
+        <button type="button" class="icon-btn danger" title="Delete"
+                hx-post="/lots/{{ lot.id }}/delete"
+                hx-confirm="Delete this purchase of {{ lot.shares|qty }} × {{ lot.symbol }}?"
+                hx-target="closest tr" hx-swap="outerHTML swap:300ms">Delete</button>
       </td>
     </tr>
     {% endfor %}
   </tbody>
+  <tbody class="no-match" hidden><tr><td colspan="12">No purchases match the filter.</td></tr></tbody>
 </table>
 {% else %}
-<div class="empty"><p>No purchases match.</p></div>
+<div class="empty">
+  <div class="empty-icon" aria-hidden="true">◇</div>
+  <h2>No purchases match</h2>
+  <p><a class="button" href="/lots/new">+ Add a purchase</a></p>
+</div>
 {% endif %}
 {% endblock %}
